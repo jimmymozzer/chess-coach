@@ -1,0 +1,5 @@
+.superpowers/
+node_modules/
+app/dist/
+app/.parcel-cache/
+app/bundle.html
