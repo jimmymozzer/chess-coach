@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useCoachStore } from './store';
+import ThisWeek from './ThisWeek';
 
 export default function App() {
   const store = useCoachStore();
@@ -26,9 +27,10 @@ export default function App() {
   }
 
   return (
-    <main className="mx-auto max-w-sm p-6">
-      <h1 className="text-2xl font-bold">Chess training</h1>
-      <h2 className="mt-4 text-lg">This week</h2>
+    <main className="mx-auto max-w-sm p-6 pb-16">
+      <h1 className="mb-2 text-2xl font-bold">Chess training</h1>
+      {store.status === 'offline' && <p className="mb-2 text-sm text-stone-600">Offline. Showing the last version.</p>}
+      <ThisWeek menu={store.menu} logs={store.logs} prevWeeks={store.prevWeeks} onLog={store.log} onUnlog={store.unlog} />
     </main>
   );
 }
