@@ -17,7 +17,7 @@ const menu = [
   M('t2', false, 2, 'tactics', 'Extra puzzle set', 15),
   M('t1', true, 1, 'tactics', 'Puzzle Streak warm-up', 30),
   M('p2', false, 2, 'play', 'Blitz for fun', 15),
-  M('p1', true, 1, 'play', 'Rapid game and review', 45),
+  M('p1', true, 1, 'play', 'Rapid game and review', 45, 7),
   M('o1', true, 1, 'openings', 'Review your repertoire', 20),
   M('e1', true, 1, 'endgames', 'King and pawn basics', 20),
 ];
@@ -68,6 +68,7 @@ const menu = [
   check('area headings in order', JSON.stringify(heads) === JSON.stringify(['Play and review', 'Tactics', 'Endgames', 'Strategy', 'Openings']), JSON.stringify(heads));
   check('asked for week 2026-12-14', state.calls.some((c) => c[0] === 'state' && c[1].p_week === '2026-12-14'), JSON.stringify(state.calls[0]));
   check('extras label shown', (await page.getByText('Extras').count()) >= 2);
+  check('task level shown as text', (await page.getByText('45 min · Level 7', { exact: true }).count()) === 1);
   const playText = await page.locator('section').filter({ has: page.getByRole('heading', { name: 'Play and review' }) }).innerText().catch(() => '');
   check('core before extra in area', playText.indexOf('Rapid game and review') >= 0 && playText.indexOf('Rapid game and review') < playText.indexOf('Blitz for fun'), playText);
   check('task link opens in new tab', (await page.locator('a[target="_blank"][href^="https://lichess.org"]').count()) >= 1);

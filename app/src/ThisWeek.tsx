@@ -40,12 +40,7 @@ export default function ThisWeek({ menu, logs, prevWeeks, onLog, onUnlog }: Prop
           <span className="min-w-0 flex-1">
             <span className="block">{m.title}</span>
             <span className="flex items-center gap-2 text-sm text-stone-600">
-              <span>{m.minutes} min</span>
-              <span className="flex gap-0.5" role="img" aria-label={`Level ${m.level}`}>
-                {Array.from({ length: Math.min(5, Math.max(1, m.level)) }, (_, i) => (
-                  <span key={i} className="h-1.5 w-1.5 rounded-full bg-teal-700" />
-                ))}
-              </span>
+              <span>{m.minutes} min · Level {m.level}</span>
               {done.length > 0 && <span className="text-teal-800">Logged {doneMin} min</span>}
             </span>
           </span>
