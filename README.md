@@ -55,7 +55,7 @@ The code is stored only as a bcrypt hash. It is never in this repo.
 Status at 18 Dec 2026:
 - `01-setup.sql` applied (with a discarded random code hash, so set the real code below).
 - `03-library.sql` applied.
-- `02-cron.sql` and the `import` edge function are not deployed yet.
+- `02-cron.sql` and the `import` edge function were deployed on 18 Dec 2026.
 
 ### Set or change the access code
 

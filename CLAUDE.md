@@ -52,7 +52,7 @@ replace, and he never pastes the real code into chat or a file):
 `update public.coach_settings set code_hash = extensions.crypt('<YOUR_CODE>', extensions.gen_salt('bf')) where id = 1;`
 
 Applied so far: `01-setup.sql` (18 Dec 2026, with a discarded random code hash) and `03-library.sql`
-(18 Dec 2026). `02-cron.sql` (daily import at 06:17 UTC) and the `import` edge function are not deployed yet.
+(18 Dec 2026). `02-cron.sql` (daily import at 06:17 UTC) and the `import` edge function were deployed on 18 Dec 2026.
 
 ## Task library
 

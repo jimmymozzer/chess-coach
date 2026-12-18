@@ -133,7 +133,7 @@ If nothing is there for today (or the last Lichess row has `ok = false`), call i
 ```sql
 select net.http_post(
   url := 'https://kovitqcdtbxyfvdqmsnu.supabase.co/functions/v1/import',
-  headers := '{"Content-Type": "application/json"}'::jsonb,
+  headers := '{"Content-Type": "application/json", "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imtvdml0cWNkdGJ4eWZ2ZHFtc251Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTc1NDU3MjcsImV4cCI6MjExMzEyMTcyN30.YmiiiMlS2h6M-2WrFcK434o4MWvySyKR_e9qPxq19pc"}'::jsonb,
   body := '{}'::jsonb,
   timeout_milliseconds := 60000
 ) as request_id;
