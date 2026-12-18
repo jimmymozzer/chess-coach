@@ -13,12 +13,14 @@ interface Props {
   /** The task being logged, or null for "I did something else". */
   item: MenuItem | null;
   existing: Log[];
-  onSave: (entry: NewLog) => void;
-  onRemove: (id: string) => void;
+  busy: boolean;
+  notice: string | null;
+  onSave: (entry: NewLog) => void | Promise<void>;
+  onRemove: (id: string) => void | Promise<void>;
   onClose: () => void;
 }
 
-export default function LogSheet({ item, existing, onSave, onRemove, onClose }: Props) {
+export default function LogSheet({ item, existing, busy, notice, onSave, onRemove, onClose }: Props) {
   const [minutes, setMinutes] = useState<number | null>(null);
   const [custom, setCustom] = useState('');
   const [feel, setFeel] = useState<Feel | null>(null);
@@ -69,10 +71,11 @@ export default function LogSheet({ item, existing, onSave, onRemove, onClose }: 
 
         <button
           type="button"
-          disabled={!minutes}
+          disabled={!minutes || busy}
           onClick={() => minutes && onSave({ taskId: item?.taskId ?? null, minutes, feel, note: item ? null : note.trim() || null })}
           className="mt-5 w-full rounded-md bg-teal-700 px-3 py-3 text-white disabled:opacity-40"
         >Save</button>
+        {notice && <p role="status" className="mt-3 text-sm text-stone-700">{notice}</p>}
 
         {existing.length > 0 && (
           <div className="mt-5 border-t border-stone-200 pt-3">
@@ -81,7 +84,7 @@ export default function LogSheet({ item, existing, onSave, onRemove, onClose }: 
               {existing.map((l) => (
                 <li key={l.id} className="flex items-center justify-between py-1 text-sm">
                   <span>{l.minutes} min</span>
-                  <button type="button" onClick={() => onRemove(l.id)} className="text-stone-600 underline">Remove</button>
+                  <button type="button" disabled={busy} onClick={() => { void onRemove(l.id); }} className="text-stone-600 underline">Remove</button>
                 </li>
               ))}
             </ul>

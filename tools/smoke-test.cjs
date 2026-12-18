@@ -25,12 +25,18 @@ const menu = [
 (async () => {
   const b = await chromium.launch();
   const ctx = await b.newContext({ viewport: { width: 390, height: 844 } });
-  const state = { logs: [], prev: [], calls: [] };
+  // Real coach_state always returns two prev_weeks; an empty week has hours 0 and a null share.
+  const EMPTY_PREV = [
+    { week: '2026-11-30', hours: 0, hard_or_missing_share: null },
+    { week: '2026-12-07', hours: 0, hard_or_missing_share: null },
+  ];
+  const state = { logs: [], prev: EMPTY_PREV, calls: [], fail: null };
   await ctx.route('https://kovitqcdtbxyfvdqmsnu.supabase.co/**', (r) => {
     const fn = r.request().url().split('/rpc/')[1];
     const body = r.request().postDataJSON() || {};
     const json = (status, obj) => r.fulfill({ status, contentType: 'application/json', body: JSON.stringify(obj) });
     if (body.p_code && body.p_code !== 'good') return json(400, { message: 'wrong code' });
+    if (state.fail && fn === state.fail) return json(500, { message: 'mock failure' });
     if (fn === 'coach_state') {
       state.calls.push(['state', body]);
       return json(200, { menu, logs: state.logs, prev_weeks: state.prev });
@@ -109,17 +115,60 @@ const menu = [
   await page.waitForTimeout(500);
   check('coach_unlog called', state.calls.some((c) => c[0] === 'unlog'));
 
-  check('no burnout banner yet', (await page.getByText(/You've done a lot lately/).count()) === 0);
+  check('no burnout banner with two empty previous weeks', (await page.getByText(/full or tough couple of weeks/).count()) === 0);
+
+  // A failed save keeps the sheet open, shows a calm message and leaves the total alone
+  const before = (await page.getByText(/ h of 4 h/).first().innerText()).trim();
+  state.fail = 'coach_log';
+  await page.getByRole('button', { name: /King and pawn basics/ }).click();
+  await page.getByRole('button', { name: '20', exact: true }).click();
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByText("That didn't save. Check your connection and try again.").first().waitFor({ timeout: 5000 }).catch(() => {});
+  check('failed save shows calm message', (await page.getByRole('dialog').getByText("That didn't save. Check your connection and try again.").count()) === 1);
+  check('failed save keeps the sheet open', (await page.getByRole('dialog').count()) === 1);
+  state.fail = null;
+  await page.getByRole('button', { name: 'Save' }).click();
+  await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+  check('retry saves and closes the sheet', (await page.getByRole('dialog').count()) === 0 && (await page.getByText('Logged 20 min').count()) === 1);
+
+  // A failed removal puts the entry back and says so
+  state.fail = 'coach_unlog';
+  await page.getByRole('button', { name: /King and pawn basics/ }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).first().click();
+  await page.getByRole('dialog').getByText("That didn't come off. Check your connection and try again.").waitFor({ timeout: 5000 }).catch(() => {});
+  check('failed remove shows calm message', (await page.getByText("That didn't come off. Check your connection and try again.").count()) === 1);
+  check('failed remove restores the entry', (await page.getByRole('dialog').getByText('20 min').count()) === 1);
+  state.fail = null;
+  await page.getByRole('dialog').getByRole('button', { name: 'Remove' }).first().click();
+  await page.getByRole('dialog').waitFor({ state: 'detached', timeout: 5000 }).catch(() => {});
+  check('retry removes the entry', (await page.getByText('Logged 20 min').count()) === 0);
+  check('total back to where it was', (await page.getByText(/ h of 4 h/).first().innerText()).trim() === before);
 
   // Burnout banner
   state.prev = [
-    { week: '2026-12-07', hours: 19, hard_or_missing_share: 0 },
     { week: '2026-11-30', hours: 20, hard_or_missing_share: 0 },
+    { week: '2026-12-07', hours: 19, hard_or_missing_share: 0 },
   ];
   await page.reload();
-  await page.getByText("You've done a lot lately. How about a lighter week? Next week's menu will be shorter.").waitFor({ timeout: 5000 }).catch(() => {});
-  check('burnout banner', (await page.getByText("You've done a lot lately. How about a lighter week? Next week's menu will be shorter.").count()) === 1);
+  await page.getByText("It's been a full or tough couple of weeks. How about a lighter one? Next week's menu will be shorter.").waitFor({ timeout: 5000 }).catch(() => {});
+  check('burnout banner', (await page.getByText("It's been a full or tough couple of weeks. How about a lighter one? Next week's menu will be shorter.").count()) === 1);
   await page.screenshot({ path: path.resolve(__dirname, '../shots/this-week-banner.png'), fullPage: true });
+
+  // Two real weeks, mostly hard or missing, also trips it; one empty week does not
+  state.prev = [
+    { week: '2026-11-30', hours: 0, hard_or_missing_share: null },
+    { week: '2026-12-07', hours: 5, hard_or_missing_share: 1 },
+  ];
+  await page.reload();
+  await page.getByRole('heading', { name: 'Play and review' }).waitFor({ timeout: 5000 }).catch(() => {});
+  check('one empty week and one hard week: no banner', (await page.getByText(/full or tough couple of weeks/).count()) === 0);
+  state.prev = [
+    { week: '2026-11-30', hours: 5, hard_or_missing_share: 0.6 },
+    { week: '2026-12-07', hours: 6, hard_or_missing_share: 1 },
+  ];
+  await page.reload();
+  await page.getByText(/full or tough couple of weeks/).waitFor({ timeout: 5000 }).catch(() => {});
+  check('two real hard weeks: banner', (await page.getByText(/full or tough couple of weeks/).count()) === 1);
 
   check('no page errors', errs.length === 0, errs.join('; '));
   await b.close();

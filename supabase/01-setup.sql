@@ -1,5 +1,6 @@
 -- Chess coach database setup. Safe to run more than once.
--- Replace <YOUR_CODE> below (keep the quote marks).
+-- Replace <YOUR_CODE> below (keep the quote marks), or set the real code straight afterwards
+-- (see README). Use a long passphrase, four or more random words.
 
 create extension if not exists pgcrypto with schema extensions;
 
@@ -81,8 +82,10 @@ create table if not exists public.coach_reviews (
   focus text,
   hours numeric,
   classical int,
-  rapid int
+  rapid int,
+  band int -- Lichess classical band floor at this review, e.g. 1500
 );
+alter table public.coach_reviews add column if not exists band int;
 
 create table if not exists public.coach_import_log (
   at timestamptz not null default now(),
@@ -103,7 +106,7 @@ alter table public.coach_import_log enable row level security;
 
 -- Seeds the settings row only if missing, so re-running never resets the code.
 insert into public.coach_settings (id, code_hash, lichess_user, chesscom_user)
-values (1, extensions.crypt('<YOUR_CODE>', extensions.gen_salt('bf')), 'sleepytubes1', 'sleepytubes')
+values (1, extensions.crypt('<YOUR_CODE>', extensions.gen_salt('bf', 10)), 'sleepytubes1', 'sleepytubes')
 on conflict (id) do nothing;
 
 create or replace function public.coach_ok(p_code text)
@@ -118,6 +121,10 @@ as $$
     where id = 1 and code_hash = crypt(p_code, code_hash)
   );
 $$;
+
+-- Only the security definer functions below call this. Keeping it off the API stops anyone using it
+-- as a guessing oracle.
+revoke execute on function public.coach_ok(text) from public, anon, authenticated;
 
 create or replace function public.coach_state(p_code text, p_week date)
 returns json
@@ -148,9 +155,10 @@ begin
       select json_agg(json_build_object(
         'week', w.week,
         'hours', coalesce((select sum(minutes) from coach_logs l where l.week = w.week), 0) / 60.0,
-        'hard_or_missing_share', coalesce((
+        -- null for a week with no logs, so a quiet week never reads as "hard or missing"
+        'hard_or_missing_share', (
           select count(*) filter (where l.feel = 'hard' or l.feel is null)::numeric / nullif(count(*), 0)
-          from coach_logs l where l.week = w.week), 1)
+          from coach_logs l where l.week = w.week)
       ) order by w.week)
       from (select p_week - 14 as week union all select p_week - 7) w
     )

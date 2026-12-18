@@ -19,13 +19,16 @@ interface Props {
   menu: MenuItem[];
   logs: Log[];
   prevWeeks: PrevWeek[];
-  onLog: (entry: NewLog) => void;
-  onUnlog: (id: string) => void;
+  notice: string | null;
+  onClearNotice: () => void;
+  onLog: (entry: NewLog) => Promise<boolean>;
+  onUnlog: (id: string) => Promise<boolean>;
 }
 
-export default function ThisWeek({ menu, logs, prevWeeks, onLog, onUnlog }: Props) {
+export default function ThisWeek({ menu, logs, prevWeeks, notice, onClearNotice, onLog, onUnlog }: Props) {
   // undefined = closed, null = "something else", MenuItem = that task
   const [sheet, setSheet] = useState<MenuItem | null | undefined>(undefined);
+  const [busy, setBusy] = useState(false);
   const sum = hoursSummary(logs);
   const pct = Math.min(100, (sum.minutes / sum.floorMinutes) * 100);
   const other = logs.filter((l) => l.taskId === null);
@@ -71,8 +74,12 @@ export default function ThisWeek({ menu, logs, prevWeeks, onLog, onUnlog }: Prop
 
       {burnoutGuard(prevWeeks) && (
         <p className="mt-4 rounded-md bg-stone-200 p-3 text-sm text-stone-800">
-          You've done a lot lately. How about a lighter week? Next week's menu will be shorter.
+          It's been a full or tough couple of weeks. How about a lighter one? Next week's menu will be shorter.
         </p>
+      )}
+
+      {notice && sheet === undefined && (
+        <p role="status" className="mt-4 rounded-md bg-stone-200 p-3 text-sm text-stone-800">{notice}</p>
       )}
 
       {AREAS.map(({ area, label }) => {
@@ -101,7 +108,7 @@ export default function ThisWeek({ menu, logs, prevWeeks, onLog, onUnlog }: Prop
             {other.map((l) => (
               <li key={l.id} className="flex items-center justify-between py-2 text-sm">
                 <span>{l.minutes} min{l.note ? `, ${l.note}` : ''}</span>
-                <button type="button" onClick={() => onUnlog(l.id)} className="text-stone-600 underline">Remove</button>
+                <button type="button" onClick={() => { void onUnlog(l.id); }} className="text-stone-600 underline">Remove</button>
               </li>
             ))}
           </ul>
@@ -116,9 +123,21 @@ export default function ThisWeek({ menu, logs, prevWeeks, onLog, onUnlog }: Prop
         <LogSheet
           item={sheet}
           existing={sheet ? logs.filter((l) => l.taskId === sheet.taskId) : []}
-          onSave={(e) => { onLog(e); setSheet(undefined); }}
-          onRemove={(id) => { onUnlog(id); setSheet(undefined); }}
-          onClose={() => setSheet(undefined)}
+          busy={busy}
+          notice={notice}
+          onSave={async (e) => {
+            setBusy(true);
+            const ok = await onLog(e);
+            setBusy(false);
+            if (ok) setSheet(undefined);
+          }}
+          onRemove={async (id) => {
+            setBusy(true);
+            const ok = await onUnlog(id);
+            setBusy(false);
+            if (ok) setSheet(undefined);
+          }}
+          onClose={() => { onClearNotice(); setSheet(undefined); }}
         />
       )}
     </div>

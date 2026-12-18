@@ -33,5 +33,6 @@ export interface NewLog {
 export interface PrevWeek {
   week: string;
   hours: number;
-  hardOrMissingShare: number;
+  /** null when the week has no logs at all. */
+  hardOrMissingShare: number | null;
 }

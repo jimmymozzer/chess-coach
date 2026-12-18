@@ -45,6 +45,15 @@ describe('burnoutGuard', () => {
   it('trips on two weeks of mostly hard or missing', () => {
     expect(burnoutGuard([{ hours: 5, hardOrMissingShare: 0.5 }, { hours: 6, hardOrMissingShare: 0.6 }])).toBe(true);
   });
+  it('does not trip on two empty weeks (null share, no hours)', () => {
+    expect(burnoutGuard([{ hours: 0, hardOrMissingShare: null }, { hours: 0, hardOrMissingShare: null }])).toBe(false);
+  });
+  it('does not trip when one week is empty and the other mostly hard', () => {
+    expect(burnoutGuard([{ hours: 0, hardOrMissingShare: null }, { hours: 6, hardOrMissingShare: 1 }])).toBe(false);
+  });
+  it('still trips on two real hard weeks after an empty one', () => {
+    expect(burnoutGuard([{ hours: 0, hardOrMissingShare: null }, { hours: 5, hardOrMissingShare: 0.8 }, { hours: 6, hardOrMissingShare: 0.7 }])).toBe(true);
+  });
   it('needs two weeks of data', () => {
     expect(burnoutGuard([{ hours: 30, hardOrMissingShare: 1 }])).toBe(false);
   });
