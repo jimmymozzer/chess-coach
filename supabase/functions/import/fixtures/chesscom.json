@@ -1,0 +1,6 @@
+{"games":[
+{"url":"https://www.chess.com/game/live/100001","pgn":"[Event \"Live Chess\"]\n\n1. e4 e5 1-0","time_class":"rapid","rated":true,"end_time":1766300000,"uuid":"11111111-aaaa-bbbb-cccc-000000000001","white":{"username":"SleepyTubes","rating":1300,"result":"win"},"black":{"username":"foe1","rating":1280,"result":"resigned"}},
+{"url":"https://www.chess.com/game/live/100002","pgn":"[Event \"Live Chess\"]\n\n1. d4 d5 0-1","time_class":"blitz","rated":true,"end_time":1766310000,"uuid":"11111111-aaaa-bbbb-cccc-000000000002","white":{"username":"foe2","rating":1350,"result":"win"},"black":{"username":"sleepytubes","rating":1310,"result":"timeout"}},
+{"url":"https://www.chess.com/game/live/100003","pgn":"[Event \"Live Chess\"]\n\n1. c4 e5 1/2-1/2","time_class":"rapid","rated":false,"end_time":1766320000,"uuid":"11111111-aaaa-bbbb-cccc-000000000003","white":{"username":"sleepytubes","rating":1305,"result":"repetition"},"black":{"username":"foe3","rating":1300,"result":"repetition"}},
+{"url":"https://www.chess.com/game/live/100004","pgn":"x","time_class":"rapid","rated":true,"end_time":1766330000,"uuid":"11111111-aaaa-bbbb-cccc-000000000004","white":{"username":"other1","rating":1000,"result":"win"},"black":{"username":"other2","rating":1000,"result":"checkmated"}}
+]}
