@@ -35,6 +35,12 @@ const same = (a: unknown, b: string) => typeof a === "string" && a.toLowerCase()
 type Json = any;
 const num = (v: unknown): number | null => (typeof v === "number" && isFinite(v) ? v : null);
 
+// Statuses of games that are not finished: never imported.
+const LICHESS_UNFINISHED = new Set(["created", "started", "aborted", "noStart", "unknownFinish"]);
+// Statuses that mean a draw when there is no winner.
+const LICHESS_DRAW = new Set(["draw", "stalemate", "outoftime", "timeout", "insufficientMaterialClaim"]);
+const SINCE_OVERLAP_MS = 48 * 3600000;
+
 export function parseLichessGames(ndjson: string, me: string): GameRow[] {
   const rows: GameRow[] = [];
   for (const line of ndjson.split("\n")) {
@@ -46,7 +52,11 @@ export function parseLichessGames(ndjson: string, me: string): GameRow[] {
     if (!iAmWhite && !iAmBlack) continue;
     const mine = iAmWhite ? w : b, theirs = iAmWhite ? b : w;
     const colour = iAmWhite ? "white" : "black";
-    const result = g.winner === undefined || g.winner === null ? "draw" : g.winner === colour ? "win" : "loss";
+    if (LICHESS_UNFINISHED.has(g.status)) continue;
+    let result: "win" | "loss" | "draw";
+    if (g.winner === "white" || g.winner === "black") result = g.winner === colour ? "win" : "loss";
+    else if (LICHESS_DRAW.has(g.status)) result = "draw";
+    else continue; // no winner and not a known draw status: do not guess
     const at = num(g.lastMoveAt) ?? num(g.createdAt);
     if (at === null || typeof g.id !== "string") continue;
     rows.push({
@@ -130,7 +140,7 @@ async function get(fetcher: typeof fetch, url: string, headers: Record<string, s
 
 async function importLichess(fetcher: typeof fetch, db: Db, now: Date, day: string): Promise<string> {
   const last = await db.lastPlayedAt("lichess");
-  const since = last ? new Date(last).getTime() : now.getTime() - 60 * DAY_MS;
+  const since = last ? new Date(last).getTime() - SINCE_OVERLAP_MS : now.getTime() - 60 * DAY_MS;
   const gamesUrl = `https://lichess.org/api/games/user/${LICHESS_USER}?since=${since}` +
     `&perfType=rapid,classical,blitz&pgnInJson=true&opening=true`;
   const gamesRes = await get(fetcher, gamesUrl, { Accept: "application/x-ndjson" });
@@ -181,9 +191,12 @@ export async function importAll(
       ok = false;
       detail = e instanceof Error ? e.message : String(e);
     }
+    if (!ok) console.error(`import ${site} failed: ${detail}`);
     try {
       await db.logImport(site, ok, detail);
-    } catch (_) { /* logging must not mask the result */ }
+    } catch (logErr) {
+      console.error(`logImport failed for ${site} (ok=${ok}, detail=${detail}):`, logErr);
+    }
     results.push({ site, ok, detail });
   }
   return results;

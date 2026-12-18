@@ -199,7 +199,7 @@ Deno.test("importAll request details: since, headers, months", async () => {
   const urls2: string[] = [];
   await importAll(fetcher({ urls: urls2 }), db, NOW);
   const lg2 = urls2.find((u) => u.includes("/api/games/user/"))!;
-  assertEquals(lg2.includes("since=1766200600000"), true);
+  assertEquals(lg2.includes(`since=${1766200600000 - 48 * 3600000}`), true);
 });
 
 Deno.test("importAll January wraps to last year's December", async () => {
@@ -216,4 +216,37 @@ Deno.test("importAll survives a thrown fetch", async () => {
   const res = await importAll(f, db, NOW);
   assertEquals(res.map((r) => r.ok), [false, true]);
   assertEquals(games.size, 3);
+});
+
+const lichessLine = (id: string, status: string, winner?: string) =>
+  JSON.stringify({ id, rated: true, speed: "rapid", createdAt: 1766000000000, lastMoveAt: 1766000100000, status,
+    ...(winner ? { winner } : {}),
+    players: { white: { user: { name: "sleepytubes1" }, rating: 1500 }, black: { user: { name: "Foe" }, rating: 1500 } } });
+
+Deno.test("parseLichessGames skips unfinished games", () => {
+  for (const s of ["created", "started", "aborted", "noStart", "unknownFinish"]) {
+    assertEquals(parseLichessGames(lichessLine("x1", s), "sleepytubes1"), [], s);
+  }
+});
+
+Deno.test("parseLichessGames: stalemate is a draw, winner keeps win/loss", () => {
+  assertEquals(parseLichessGames(lichessLine("x2", "stalemate"), "sleepytubes1")[0].result, "draw");
+  assertEquals(parseLichessGames(lichessLine("x3", "outoftime", "white"), "sleepytubes1")[0].result, "win");
+  assertEquals(parseLichessGames(lichessLine("x4", "mate", "black"), "sleepytubes1")[0].result, "loss");
+});
+
+Deno.test("importAll: logImport rejecting is logged and results still returned", async () => {
+  const { db } = fakeDb();
+  db.logImport = () => Promise.reject(new Error("log down"));
+  const errs: unknown[][] = [];
+  const orig = console.error;
+  console.error = (...a: unknown[]) => { errs.push(a); };
+  try {
+    const res = await importAll(fetcher({ lichessStatus: 429 }), db, NOW);
+    assertEquals(res.map((r) => [r.site, r.ok]), [["lichess", false], ["chesscom", true]]);
+    assertEquals(errs.some((a) => String(a[0]).includes("import lichess failed")), true);
+    assertEquals(errs.filter((a) => String(a[0]).includes("logImport failed")).length, 2);
+  } finally {
+    console.error = orig;
+  }
 });
