@@ -1,0 +1,32 @@
+{
+  "name": "chess-coach",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "bundle": "parcel build index.html --dist-dir dist --no-source-maps && html-inline dist/index.html > bundle.html",
+    "deploy": "pnpm bundle && cp bundle.html ../index.html"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.119.0",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.68.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@parcel/config-default": "^2.16.4",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "autoprefixer": "^10.6.2",
+    "buffer": "^6.0.3",
+    "html-inline": "^1.2.0",
+    "parcel": "^2.16.4",
+    "postcss": "^8.5.32",
+    "tailwindcss": "3.4.1",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  }
+}
