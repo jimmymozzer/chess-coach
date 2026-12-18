@@ -59,20 +59,14 @@ values ('nudge', now(), $p$<MESSAGE_TEXT>$p$)
 returning id;
 ```
 
-6. End the turn. Do not resolve the thread; his reply is expected here.
+6. Remember the returned `id` and the exact `sent_at` you used (it is this thread's check-in). The session that posts a check-in is the one that receives Jimmy's reply in that thread, so keep the id in mind for the reply. If you have lost it (for example after a restart), re-find it with `select id from coach_checkins where kind = '<kind>' and sent_at = '<the sent_at you used>';`. Do not put the id in the thread title.
+7. End the turn. Do not resolve the thread; his reply is expected here.
 
 ## Replying (applies to nudge and review)
 
 Triggered by Jimmy's message in the thread.
 
-1. Find the open check-in:
-
-```sql
-select id, kind, sent_at, prompt from coach_checkins
-where reply is null order by sent_at desc limit 1;
-```
-
-If none is open, thank him in one line and resolve the thread.
+1. Use this thread's check-in id (returned by `returning id` when it was sent; see the sending steps for the fallback lookup by `kind` and `sent_at`). Never look up "the latest open" check-in: update only the row with that id. If no row can be found, thank him in one line and resolve the thread.
 
 2. Compute `<WEEK>` as above. If the reply is about a game he played (notes on a game, "my notes on the game vs X"), see "Game notes" below as well.
 
@@ -102,6 +96,8 @@ set reply = $r$<REPLY_TEXT>$r$,
     parsed = $j$<PARSED_JSON>$j$::jsonb
 where id = '<CHECKIN_ID>';
 ```
+
+A check-in that is never answered simply keeps `reply` null; that is how "unanswered" is recorded. Do not touch it later.
 
 `<PARSED_JSON>` looks like `{"entries":[{"task_id":"end-chk-rooks","minutes":30,"feel":"hard","note":"rook endings"}],"energy":null,"wants":null}`. Keep what you could not place in an `unparsed` string. The original reply must always be stored whole.
 
@@ -216,9 +212,29 @@ where active and area = '<AREA>' and level between <LEVEL - 1> and <LEVEL + 1>
 order by abs(level - <LEVEL>), random();
 ```
 
-3. **Core**: about 4 hours (240 minutes) of tasks, split roughly by share: play 35%, tactics 25%, endgames 15%, strategy 15%, openings 10%. If the baseline showed tactics is his biggest lever (puzzle rating well above or below classical in the profile), raise tactics to about 30% and take it from play. **Extras**: more tasks across areas, in the same proportions, until core plus extras reaches about 14 hours. Include at least one task per area in core when that fits.
+3. **Core**: about 4 hours (240 minutes) of tasks, split roughly by share: play 35%, tactics 25%, endgames 15%, strategy 15%, openings 10%. If the baseline showed tactics is his biggest lever (puzzle rating well above or below classical in the profile), raise tactics to about 30% and take it from play. **Extras**: more tasks across areas, in the same proportions, until core plus extras reaches about 14 hours (skipped when the burnout guard trips). Include at least one task per area in core when that fits.
 4. Do not repeat the same task more than twice in a row (check the last two menus) unless it is a slow game (`play-slow-*`). Roll over unfinished tasks from this week only if still relevant and not breaking that rule.
-5. **Burnout guard**: if logged hours were over 18 in this week and the one before, or the feel answers in the last two weeks were mostly `hard` or missing (no feel on most logs), shrink to core only (about 3 hours, no extras) and tell him next week is lighter, gently.
+5. **Burnout guard**: run this for the two weeks before the week being planned (this week and last). It matches the app's `burnoutGuard`: true if both weeks have hours over 18, or both weeks have a hard-or-missing share of at least 0.5. A week with no logs counts as share 1. Share is logs with feel `hard` or null divided by all logs.
+
+```sql
+with w as (
+  select date_trunc('week', now() at time zone 'Europe/London')::date - 7 * g as week
+  from generate_series(0, 1) g
+), s as (
+  select w.week,
+         coalesce(sum(l.minutes), 0) / 60.0 as hours,
+         case when count(l.minutes) = 0 then 1.0
+              else count(*) filter (where l.feel is null or l.feel = 'hard')::numeric / count(l.minutes)
+         end as share
+  from w left join coach_logs l on l.week = w.week
+  group by w.week
+)
+select count(*) = 2 and (bool_and(hours > 18) or bool_and(share >= 0.5)) as guard,
+       json_agg(json_build_object('week', week, 'hours', round(hours, 1), 'share', round(share, 2)) order by week) as weeks
+from s;
+```
+
+If `guard` is true, the menu is core only (about 4 hours, the floor) with no extras. Tell him gently that next week is lighter.
 6. Write it. `position` counts from 0 within the week, core first:
 
 ```sql
@@ -259,7 +275,8 @@ insert into coach_checkins (kind, sent_at, prompt)
 values ('review', now(), $p$<MESSAGE_TEXT>$p$) returning id;
 ```
 
-4. End the turn. Do not resolve the thread.
+4. Remember the returned `id` and the `sent_at` you used, as for nudges (fallback: `where kind = 'review' and sent_at = '<the sent_at you used>'`).
+5. End the turn. Do not resolve the thread.
 
 ## Review reply
 
