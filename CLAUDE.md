@@ -33,7 +33,7 @@ cd app && pnpm install && pnpm run deploy     # not `pnpm deploy`, which is a di
 cd .. && git add -A && git commit -m "..." && git push
 ```
 
-GitHub Pages serves `index.html` from `main` / root. Tests: `pnpm exec vitest run` in `app/`;
+GitHub Pages serves `index.html` from `phase1` (the default branch) / root. Tests: `pnpm exec vitest run` in `app/`;
 `NODE_PATH=$(npm root -g) node tools/smoke-test.cjs` from the root after a bundle;
 `deno test --allow-read supabase/functions/import/parse.test.ts`;
 `deno run --allow-read tools/check-menus.ts`.
@@ -48,11 +48,11 @@ Tables: `coach_settings`, `coach_tasks`, `coach_menu`, `coach_logs`, `coach_chec
 `coach_ratings`, `coach_reviews`, `coach_import_log`.
 
 To set or change the code, Jimmy runs this in the Supabase dashboard SQL editor (`<YOUR_CODE>` is his to
-replace, and he never pastes the real code into chat or a file):
-`update public.coach_settings set code_hash = extensions.crypt('<YOUR_CODE>', extensions.gen_salt('bf')) where id = 1;`
+replace with a long passphrase of four or more random words, and he never pastes the real code into chat or a file):
+`update public.coach_settings set code_hash = extensions.crypt('<YOUR_CODE>', extensions.gen_salt('bf', 10)) where id = 1;`
 
 Applied so far: `01-setup.sql` (18 Dec 2026, with a discarded random code hash) and `03-library.sql`
-(18 Dec 2026). `02-cron.sql` (daily import at 06:17 UTC) and the `import` edge function were deployed on 18 Dec 2026.
+(18 Dec 2026). `04-fixes.sql` (final-review fixes: `coach_reviews.band`, null share for empty weeks, `coach_ok` revoked from the API) is written; see git log for when it was applied. `02-cron.sql` (daily import at 06:17 UTC) and the `import` edge function were deployed on 18 Dec 2026.
 
 ## Task library
 

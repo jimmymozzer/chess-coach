@@ -9,6 +9,8 @@ export type SyncStatus = 'needcode' | 'checking' | 'live' | 'offline';
 const CODE_KEY = 'chess-coach-code';
 const POLL_MS = 15000;
 const WRONG_CODE = "That code didn't match.";
+export const SAVE_FAILED = "That didn't save. Check your connection and try again.";
+export const REMOVE_FAILED = "That didn't come off. Check your connection and try again.";
 
 export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false } });
 
@@ -38,7 +40,8 @@ async function fetchState(code: string): Promise<State> {
     feel: (l.feel ?? null) as Feel | null, note: l.note ?? null, source: l.source === 'checkin' ? 'checkin' : 'app',
   }));
   const prevWeeks: PrevWeek[] = (d.prev_weeks ?? []).map((w: any) => ({
-    week: String(w.week), hours: Number(w.hours), hardOrMissingShare: Number(w.hard_or_missing_share),
+    week: String(w.week), hours: Number(w.hours),
+    hardOrMissingShare: w.hard_or_missing_share == null ? null : Number(w.hard_or_missing_share),
   }));
   return { menu, logs, prevWeeks };
 }
@@ -50,6 +53,7 @@ export function useCoachStore() {
   const [menu, setMenu] = useState<MenuItem[]>([]);
   const [logs, setLogs] = useState<Log[]>([]);
   const [prevWeeks, setPrevWeeks] = useState<PrevWeek[]>([]);
+  const [notice, setNotice] = useState<string | null>(null);
   const pending = useRef(0);
 
   const refresh = useCallback(async (c: string) => {
@@ -91,29 +95,53 @@ export function useCoachStore() {
     }
   }, []);
 
-  const log = useCallback(async (entry: NewLog) => {
-    if (!code) return;
+  const log = useCallback(async (entry: NewLog): Promise<boolean> => {
+    if (!code) return false;
+    setNotice(null);
     const id = crypto.randomUUID();
     const optimistic: Log = { id, at: new Date().toISOString(), source: 'app', ...entry };
     setLogs((prev) => [...prev, optimistic]);
     pending.current++;
-    const { error } = await sb.rpc('coach_log', {
-      p_code: code, p_id: id, p_week: weekStart(new Date()), p_task: entry.taskId,
-      p_minutes: entry.minutes, p_feel: entry.feel, p_note: entry.note,
-    });
+    let failed = false;
+    try {
+      const { error } = await sb.rpc('coach_log', {
+        p_code: code, p_id: id, p_week: weekStart(new Date()), p_task: entry.taskId,
+        p_minutes: entry.minutes, p_feel: entry.feel, p_note: entry.note,
+      });
+      failed = !!error;
+    } catch { failed = true; }
     pending.current--;
-    if (error) setLogs((prev) => prev.filter((l) => l.id !== id));
+    if (failed) {
+      setLogs((prev) => prev.filter((l) => l.id !== id));
+      setNotice(SAVE_FAILED);
+      return false;
+    }
     await refresh(code);
+    return true;
   }, [code, refresh]);
 
-  const unlog = useCallback(async (id: string) => {
-    if (!code) return;
+  const unlog = useCallback(async (id: string): Promise<boolean> => {
+    if (!code) return false;
+    setNotice(null);
+    const removed = logs.find((l) => l.id === id);
     setLogs((prev) => prev.filter((l) => l.id !== id));
     pending.current++;
-    await sb.rpc('coach_unlog', { p_code: code, p_id: id });
+    let failed = false;
+    try {
+      const { error } = await sb.rpc('coach_unlog', { p_code: code, p_id: id });
+      failed = !!error;
+    } catch { failed = true; }
     pending.current--;
+    if (failed) {
+      if (removed) setLogs((prev) => (prev.some((l) => l.id === id) ? prev : [...prev, removed].sort((a, b) => a.at.localeCompare(b.at))));
+      setNotice(REMOVE_FAILED);
+      return false;
+    }
     await refresh(code);
-  }, [code, refresh]);
+    return true;
+  }, [code, logs, refresh]);
 
-  return { status, codeError, submitCode, menu, logs, prevWeeks, log, unlog };
+  const clearNotice = useCallback(() => setNotice(null), []);
+
+  return { status, codeError, submitCode, menu, logs, prevWeeks, notice, clearNotice, log, unlog };
 }

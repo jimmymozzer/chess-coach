@@ -4,7 +4,7 @@ A phone app for Jimmy's chess training programme: this week's task menu, hours l
 and a daily import of his Lichess and Chess.com games. Scheduled Claude check-ins send nudges and a weekly
 review, and write his replies into the database.
 
-Live at **https://jimmymozzer.github.io/chess-coach/** (once GitHub Pages is switched on for `main` / root).
+Live at **https://jimmymozzer.github.io/chess-coach/** (once GitHub Pages is switched on for `phase1` / root).
 
 ## Layout
 
@@ -59,11 +59,11 @@ Status at 18 Dec 2026:
 
 ### Set or change the access code
 
-In the Supabase dashboard, open SQL editor and run this, replacing `<YOUR_CODE>` with the code you choose:
+In the Supabase dashboard, open SQL editor and run this, replacing `<YOUR_CODE>` with the code you choose. Use a long passphrase: four or more random words, or at least 12 characters. The app is public, so a short PIN could be guessed.
 
 ```sql
 update public.coach_settings
-set code_hash = extensions.crypt('<YOUR_CODE>', extensions.gen_salt('bf'))
+set code_hash = extensions.crypt('<YOUR_CODE>', extensions.gen_salt('bf', 10))
 where id = 1;
 ```
 

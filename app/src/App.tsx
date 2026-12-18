@@ -30,7 +30,8 @@ export default function App() {
     <main className="mx-auto max-w-sm p-6 pb-16">
       <h1 className="mb-2 text-2xl font-bold">Chess training</h1>
       {store.status === 'offline' && <p className="mb-2 text-sm text-stone-600">Offline. Showing the last version.</p>}
-      <ThisWeek menu={store.menu} logs={store.logs} prevWeeks={store.prevWeeks} onLog={store.log} onUnlog={store.unlog} />
+      <ThisWeek menu={store.menu} logs={store.logs} prevWeeks={store.prevWeeks} notice={store.notice} onClearNotice={store.clearNotice}
+        onLog={store.log} onUnlog={store.unlog} />
     </main>
   );
 }

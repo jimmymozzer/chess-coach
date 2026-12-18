@@ -30,11 +30,14 @@ export function hoursSummary(logs: Log[]): { minutes: number; floorMinutes: 240;
   };
 }
 
-/** True if both of the last two weeks are over 18 hours, or both mostly hard or missing. */
-export function burnoutGuard(prev: { hours: number; hardOrMissingShare: number }[]): boolean {
+/**
+ * True if both of the last two weeks are over 18 hours, or both mostly hard or missing.
+ * A week with no logs has a null share and never counts as hard, so a quiet fortnight does not trip it.
+ */
+export function burnoutGuard(prev: { hours: number; hardOrMissingShare: number | null }[]): boolean {
   if (prev.length < 2) return false;
   const last = prev.slice(-2);
-  return last.every((w) => w.hours > 18) || last.every((w) => w.hardOrMissingShare >= 0.5);
+  return last.every((w) => w.hours > 18) || last.every((w) => w.hardOrMissingShare !== null && w.hardOrMissingShare >= 0.5);
 }
 
 export type { PrevWeek };
