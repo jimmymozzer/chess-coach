@@ -133,11 +133,9 @@ If nothing is there for today (or the last Lichess row has `ok = false`), call i
 ```sql
 select net.http_post(
   url := 'https://kovitqcdtbxyfvdqmsnu.supabase.co/functions/v1/import',
-  headers := jsonb_build_object(
-    'Content-Type', 'application/json',
-    'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'service_role_key')
-  ),
-  body := '{}'::jsonb
+  headers := '{"Content-Type": "application/json"}'::jsonb,
+  body := '{}'::jsonb,
+  timeout_milliseconds := 60000
 ) as request_id;
 ```
 

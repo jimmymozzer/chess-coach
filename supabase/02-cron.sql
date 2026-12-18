@@ -1,8 +1,7 @@
 -- Daily import schedule. Safe to run more than once.
--- Before running, store the secrets once (SQL editor, not committed):
---   select vault.create_secret('<PROJECT_URL>', 'project_url');
---   select vault.create_secret('<SERVICE_ROLE_KEY>', 'service_role_key');
--- <PROJECT_URL> looks like https://xxxx.supabase.co (no trailing slash).
+-- The import function is deployed with verify_jwt off: calling it only fetches
+-- Jimmy's public games and ratings, and it holds its own service key, so the
+-- schedule needs no secret.
 
 create extension if not exists pg_cron;
 create extension if not exists pg_net;
@@ -15,12 +14,10 @@ select cron.schedule(
   '17 6 * * *',
   $$
   select net.http_post(
-    url := (select decrypted_secret from vault.decrypted_secrets where name = 'project_url') || '/functions/v1/import',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'service_role_key')
-    ),
-    body := '{}'::jsonb
+    url := 'https://kovitqcdtbxyfvdqmsnu.supabase.co/functions/v1/import',
+    headers := '{"Content-Type": "application/json"}'::jsonb,
+    body := '{}'::jsonb,
+    timeout_milliseconds := 60000
   );
   $$
 );
