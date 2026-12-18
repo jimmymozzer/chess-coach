@@ -60,7 +60,7 @@ export const tasks: Task[] = [
     id: "play-slow-30", area: "play", minutes: 80, level: 5,
     title: "Long game (30+0), annotated",
     url: `${L}/`,
-    detail: "Play a rated 30+0 game and use your time: aim to spend at least two minutes on every move that changes the pawn structure or trades pieces. " +
+    detail: "Play a rated 30+0 game and pause to think at no more than three decisive moments, and aim to finish with at least five minutes on the clock. " +
       "Afterwards, write your thoughts at 3 to 5 key moments before checking with the engine. " +
       "Done when the game is annotated and you have noted how much time you had left at move 25.",
   },
@@ -111,7 +111,7 @@ export const tasks: Task[] = [
     title: "Tactics check, part 2: harder, untimed",
     url: `${L}/training/long`,
     detail: "Set the puzzle difficulty to Harder, then solve 15 long puzzles with no time pressure, calculating each line to the end before you move. " +
-      "For each one write solved or failed and roughly how long it took. " +
+      "For each one write solved or missed and roughly how long it took. " +
       "Done when you have your score out of 15 and your total time.",
   },
   {
@@ -119,7 +119,7 @@ export const tasks: Task[] = [
     title: "Forks",
     url: `${L}/training/fork`,
     detail: "Solve 25 fork puzzles, and before each move name the two targets you are hitting. " +
-      "Replay the solution of any you fail until you can see why it works. " +
+      "Replay the solution of any you missed until you can see why it works. " +
       "Done after 25 puzzles, with your success rate noted.",
   },
   {
@@ -127,7 +127,7 @@ export const tasks: Task[] = [
     title: "Pins",
     url: `${L}/training/pin`,
     detail: "Solve 25 pin puzzles, and in each one say whether the pin is absolute (to the king) or relative before you move. " +
-      "Replay the solution of any you fail. " +
+      "Replay the solution of any you missed. " +
       "Done after 25 puzzles, with your success rate noted.",
   },
   {
@@ -143,7 +143,7 @@ export const tasks: Task[] = [
     title: "Mate in three",
     url: `${L}/training/mateIn3`,
     detail: "Solve 15 mate-in-three puzzles, working out the full line, including the defender's best replies, before you touch a piece. " +
-      "If you move and then find you had not seen the mate, count it as a fail. " +
+      "If you move and then find you had not seen the mate, count it as missed. " +
       "Done after 15 puzzles, with your honest score noted.",
   },
   {
@@ -151,7 +151,7 @@ export const tasks: Task[] = [
     title: "Deflection",
     url: `${L}/training/deflection`,
     detail: "Solve 20 deflection puzzles, and before moving name the defender you are pulling away and what it was guarding. " +
-      "Replay the solution of any you fail. " +
+      "Replay the solution of any you missed. " +
       "Done after 20 puzzles, with your success rate noted.",
   },
   {
@@ -171,61 +171,38 @@ export const tasks: Task[] = [
       "Done after 20 puzzles, with your success rate noted.",
   },
   {
-    id: "tac-streak-1", area: "tactics", minutes: 15, level: 5,
-    title: "Puzzle Streak",
+    id: "tac-climb-1", area: "tactics", minutes: 20, level: 5,
+    title: "Rising-difficulty puzzle run",
     url: `${L}/streak`,
-    detail: "Play Puzzle Streak, where the puzzles get harder until your first mistake. " +
-      "Take your time on every puzzle; there is no clock. " +
-      "Done after one or two runs, with your best streak written down.",
+    detail: "Play the Lichess run mode where the puzzles get harder until your first mistake, taking your time on every puzzle because there is no clock. " +
+      "Do two or three runs, looking at the puzzle that ended each one. " +
+      "Done after two or three runs, with your highest score written down.",
   },
 
   // ------------------------------------------------------------ endgames
   {
-    id: "end-chk-mates", area: "endgames", minutes: 10, level: 4,
-    title: "Endgame check: queen and rook mates",
+    id: "end-chk-basics", area: "endgames", minutes: 30, level: 5,
+    title: "Endgame check, part 1: mates, opposition, rook pawn",
     url: fen("8/8/8/4k3/8/8/8/3QK3 w - - 0 1"),
-    detail: `From this position, ${vsComputer} at level 8 and mate with king and queen. ` +
-      "Then edit the board to swap the queen for a rook and mate again. " +
-      "Done when you have recorded, for each, whether you mated within 50 moves.",
+    detail: `Play each of these positions at level 8 (${vsComputer}): the queen mate from the link, then the rook mate (swap the queen for a rook on the board), ` +
+      `the opposition position ${posUrl("8/8/8/4k3/8/4K3/4P3/8 b - - 0 1")} as White (promote) and again, after making it White to move, as Black (hold the draw), ` +
+      `and the rook-pawn draw as Black ${posUrl("7k/8/5K2/7P/8/8/8/8 w - - 0 1")} (then again after giving White a light-squared bishop on e2). ` +
+      "Done when you have recorded each of the six results as won or held, or not, with the mates inside 50 moves.",
   },
   {
-    id: "end-chk-opposition", area: "endgames", minutes: 10, level: 5,
-    title: "Endgame check: king and pawn, the opposition",
-    url: fen("8/8/8/4k3/8/4K3/4P3/8 b - - 0 1"),
-    detail: `With Black to move this is a win for White: ${vsComputer} at level 8, take White and promote. ` +
-      "Then edit the board so White is to move, take Black, and hold the draw. " +
-      "Done when you have recorded each result as won, held or not.",
-  },
-  {
-    id: "end-chk-rookpawn", area: "endgames", minutes: 10, level: 5,
-    title: "Endgame check: the rook-pawn draw",
-    url: fen("7k/8/5K2/7P/8/8/8/8 w - - 0 1"),
-    detail: `Take Black and ${vsComputer} at level 8: hold the draw without letting your king be driven from the corner. ` +
-      "Then edit the board to give White a light-squared bishop and hold again. " +
-      "Done when you have recorded both results as held or not.",
-  },
-  {
-    id: "end-chk-lucena", area: "endgames", minutes: 13, level: 6,
-    title: "Endgame check: Lucena position",
+    id: "end-chk-rooks", area: "endgames", minutes: 25, level: 6,
+    title: "Endgame check, part 2: Lucena and Philidor",
     url: fen("1K1k4/1P6/8/8/8/8/r7/2R5 w - - 0 1"),
-    detail: `Take White and ${vsComputer} at level 8: promote the pawn or win Black's rook. ` +
-      "If it goes wrong, reset and try once more. " +
-      "Done when you have recorded whether you won it, and on which attempt.",
-  },
-  {
-    id: "end-chk-philidor", area: "endgames", minutes: 12, level: 6,
-    title: "Endgame check: Philidor defence",
-    url: fen("4k3/7R/1r6/3KP3/8/8/8/8 b - - 0 1"),
-    detail: `Take Black and ${vsComputer} at level 8: hold the draw by keeping your rook on its third rank until the pawn advances, then checking from behind. ` +
-      "Play until the draw is clear or the pawn promotes. " +
-      "Done when you have recorded the result as held or not.",
+    detail: `Take White in the Lucena position from the link and ${vsComputer} at level 8 to promote or win Black's rook, resetting once if it goes wrong. ` +
+      `Then take Black in the Philidor position ${posUrl("4k3/7R/1r6/3KP3/8/8/8/8 b - - 0 1")} and hold the draw by keeping your rook on its third rank until the pawn advances, then checking from behind. ` +
+      "Done when you have recorded each result as won or held, or not, and on which attempt.",
   },
   {
     id: "end-kp-puzzles", area: "endgames", minutes: 30, level: 5,
     title: "Pawn endings, puzzles",
     url: `${L}/training/pawnEndgame`,
     detail: "Solve 20 pawn-ending puzzles, counting tempi (who gets there first) before each move. " +
-      "Replay the solution of any you fail. " +
+      "Replay the solution of any you missed. " +
       "Done after 20 puzzles, with your success rate noted.",
   },
   {
@@ -233,7 +210,7 @@ export const tasks: Task[] = [
     title: "Rook endings, puzzles",
     url: `${L}/training/rookEndgame`,
     detail: "Solve 20 rook-ending puzzles, and before each move check where your rook is most active and where your king belongs. " +
-      "Replay the solution of any you fail. " +
+      "Replay the solution of any you missed. " +
       "Done after 20 puzzles, with your success rate noted.",
   },
   {
@@ -249,7 +226,7 @@ export const tasks: Task[] = [
     title: "Winning with an outside passed pawn",
     url: fen("8/8/3k2p1/7p/P2K4/6PP/8/8 w - - 0 1"),
     detail: `Take White and ${vsComputer} at level 8: use the a-pawn to pull Black's king away, then win the kingside pawns. ` +
-      "If you fail, reset and work out the race of tempi before trying again. " +
+      "If you do not win it, reset and work out the race of tempi before trying again. " +
       "Done when you have won it, or after three attempts with a note of where it slipped.",
   },
   {
@@ -414,7 +391,7 @@ export const menus: Record<string, Menu> = {
     ],
     extra: [
       "play-slow-30", "play-review-archive", "play-blunder-hunt", "play-rapid-routine", "play-clock-review",
-      "tac-fork-1", "tac-pin-1", "tac-hanging-1", "tac-streak-1",
+      "tac-fork-1", "tac-pin-1", "tac-hanging-1", "tac-climb-1",
       "end-practice-pawns", "end-qvp",
       "str-french-bishop", "str-open-file", "str-logical-chess",
       "ope-french-map", "ope-scandi-qa5", "ope-opening-puzzles",
@@ -424,8 +401,8 @@ export const menus: Record<string, Menu> = {
   "2026-12-21": {
     core: [
       "play-slow-1", "play-slow-2",
-      "tac-deflection-1", "tac-streak-1",
-      "end-chk-mates", "end-chk-opposition", "end-chk-rookpawn", "end-chk-lucena", "end-chk-philidor",
+      "tac-deflection-1", "tac-climb-1",
+      "end-chk-basics", "end-chk-rooks",
       "str-open-file",
       "ope-opening-puzzles",
     ],
@@ -448,8 +425,8 @@ export const menus: Record<string, Menu> = {
     ],
     extra: [
       "play-slow-30", "play-review-archive", "play-clock-review", "play-rapid-routine",
-      "tac-quiet-1", "tac-deflection-1", "tac-streak-1",
-      "end-rook-puzzles", "end-qvp", "end-chk-lucena", "end-chk-philidor",
+      "tac-quiet-1", "tac-deflection-1", "tac-climb-1",
+      "end-rook-puzzles", "end-qvp", "end-chk-basics", "end-chk-rooks",
       "str-iqp", "str-minority", "str-majority",
       "ope-french-nc3", "ope-french-exchange", "ope-italian", "ope-scandi-nf6",
     ],

@@ -14,7 +14,11 @@ if (byId.size !== tasks.length) fail("duplicate task ids");
 for (const t of tasks) {
   if (!(t.area in SHARES)) fail(`${t.id}: unknown area ${t.area}`);
   if (!t.id.startsWith(PREFIX[t.area])) fail(`${t.id}: id does not start with its area prefix`);
-  if (t.minutes < 10 || t.minutes > 90) fail(`${t.id}: minutes ${t.minutes} outside 10..90`);
+  const maxMin = t.id.startsWith("play-slow-") ? 90 : 60;
+  if (t.minutes < 20 || t.minutes > maxMin) fail(`${t.id}: minutes ${t.minutes} outside 20..${maxMin}`);
+  for (const [field, text] of [["id", t.id], ["title", t.title], ["detail", t.detail]]) {
+    if (/streak|fail/i.test(text)) fail(`${t.id}: ${field} contains banned wording (streak, fail, failed, failure)`);
+  }
   if (t.level < 1 || t.level > 10) fail(`${t.id}: level ${t.level} outside 1..10`);
   if (!t.url.startsWith("https://lichess.org/")) fail(`${t.id}: url not on https://lichess.org/`);
   if (/\/study\//.test(t.url)) fail(`${t.id}: study links not allowed`);
